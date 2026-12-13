@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潮汐衝浪 Surf Tide｜台灣浪點浪況與潮汐概算</title>
+<meta name="description" content="台灣 12 個衝浪浪點即時浪況評分（Open-Meteo Marine）與潮汐概算，依浪高、週期、風況排序。">
+<style>
+:root{
+  --ink:#0b2a3a; --muted:#4c6a78; --bg:#eef6f8; --card:#fff; --line:#d7e6eb;
+  --teal:#0e7c86; --deep:#083b54; --sand:#f4e3c1; --good:#12805c; --mid:#d97706; --bad:#c2410c;
+  --radius:16px; --shadow:0 6px 22px rgba(8,59,84,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--teal)}
+header.hero{background:linear-gradient(160deg,#062f47 0%,#0e7c86 58%,#2aa5a0 100%);color:#fff;padding:34px 18px 26px;position:relative;overflow:hidden}
+header.hero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-46px;height:80px;background:radial-gradient(ellipse at 30% 0,rgba(255,255,255,.28),transparent 60%),radial-gradient(ellipse at 75% 0,rgba(255,255,255,.18),transparent 55%);border-radius:50%}
+.hero-inner{max-width:1080px;margin:0 auto;position:relative;z-index:1}
+h1{margin:0;font-size:clamp(28px,6vw,44px);letter-spacing:.02em}
+.subtitle{margin:8px 0 0;opacity:.92;font-size:clamp(14px,3.4vw,17px);max-width:640px}
+.statusbar{max-width:1080px;margin:16px auto 0;padding:0 18px}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow);font-size:14px}
+.status .dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;flex:none}
+.status.live .dot{background:var(--good)} .status.sample .dot{background:var(--mid)}
+.status button{margin-left:auto}
+button,.pill,select{font:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:600}
+.btn:active{transform:translateY(1px)}
+main{max-width:1080px;margin:0 auto;padding:18px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin:0 0 18px}
+h2{margin:0 0 12px;font-size:20px}
+h2 .en{color:var(--muted);font-size:13px;font-weight:500;margin-left:6px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pill{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 16px;cursor:pointer;font-weight:600}
+.pill[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.tide-next{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tide-box{background:linear-gradient(150deg,#e8f4f6,#f7fbfc);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.tide-box .kind{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.12em}
+.tide-box .time{font-size:32px;font-weight:800;line-height:1.2}
+.tide-box .count{color:var(--teal);font-weight:700}
+.tide-box .h{color:var(--muted);font-size:13px}
+.tide-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tide-list span{background:#f1f7f9;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}
+.warn{background:#fff7e6;border:1.5px solid #f0c36d;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14.5px}
+.warn strong{color:#92400e}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+select{padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:42px}
+.summary{margin-left:auto;text-align:right;font-size:14px;color:var(--muted)}
+.summary b{color:var(--ink);font-size:17px}
+#grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){#grid{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){#grid{grid-template-columns:1fr 1fr 1fr}}
+.spot{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;cursor:pointer;text-align:left;width:100%;color:inherit;display:block}
+.spot:hover{border-color:var(--teal)}
+.spot:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.spot-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.spot h3{margin:0;font-size:20px}
+.area{color:var(--muted);font-size:13px}
+.score{text-align:center;flex:none}
+.score .num{font-size:30px;font-weight:800;line-height:1}
+.score .stars{color:#e8a13a;letter-spacing:2px;font-size:14px}
+.score .label{font-size:12px;font-weight:700}
+.score.great .num,.score.great .label{color:var(--good)}
+.score.ok .num,.score.ok .label{color:var(--teal)}
+.score.meh .num,.score.meh .label{color:var(--mid)}
+.score.poor .num,.score.poor .label{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{background:#eef4f6;border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--deep);font-weight:600}
+.chip.sample{background:#fef3c7;color:#92400e}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;background:#f7fbfc;border:1px solid var(--line);border-radius:10px;padding:10px 4px}
+.metrics .v{font-weight:800;font-size:17px}
+.metrics .k{font-size:11.5px;color:var(--muted)}
+.bestwin{margin-top:10px;font-size:13.5px;color:var(--muted)}
+.bestwin b{color:var(--teal)}
+#detail{display:none}
+#detail.show{display:block}
+.detail-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+@media(min-width:640px){.detail-stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#f7fbfc;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat .v{font-size:20px;font-weight:800}.stat .k{font-size:12px;color:var(--muted)}
+canvas#chart{width:100%;height:auto;display:block;background:#fbfdfd;border:1px solid var(--line);border-radius:12px}
+.legend{font-size:13px;color:var(--muted);margin:8px 0 0}
+.legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px}
+.breakdown{font-size:14px;color:var(--muted)}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:28px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius)}
+.scoring ul,.safety ul{margin:6px 0;padding-left:22px}
+footer{background:var(--deep);color:#cfe3ea;padding:26px 18px 40px;margin-top:8px;font-size:14px}
+footer .inner{max-width:1080px;margin:0 auto}
+footer h2{color:#fff;font-size:17px}
+footer a{color:#8fd8dc}
+@media(max-width:480px){.tide-next{grid-template-columns:1fr}.summary{margin-left:0;text-align:left}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <h1>🌊 潮汐衝浪</h1>
+    <p class="subtitle">台灣 12 個衝浪浪點即時浪況評分與潮汐概算——浪高、週期、風向風速一次看，挑今天最值得下水的浪點。</p>
+  </div>
+</header>
+
+<div class="statusbar">
+  <div class="status" id="statusBox">
+    <span class="dot" aria-hidden="true"></span>
+    <span id="status">浪況資料載入中…</span>
+    <button class="btn" id="refreshBtn" type="button">重新整理</button>
+  </div>
+</div>
+
+<main>
+  <section class="card" aria-labelledby="tideTitle">
+    <h2 id="tideTitle">今日潮汐概算<span class="en">TIDE ESTIMATE</span></h2>
+    <div class="pills" id="tidePills" role="group" aria-label="潮汐站選擇"></div>
+    <div class="tide-next">
+      <div class="tide-box">
+        <div class="kind">下一個滿潮 HIGH</div>
+        <div class="time" id="nextHighTime">--:--</div>
+        <div class="count" id="nextHighCount">計算中…</div>
+        <div class="h" id="nextHighH"></div>
+      </div>
+      <div class="tide-box">
+        <div class="kind">下一個乾潮 LOW</div>
+        <div class="time" id="nextLowTime">--:--</div>
+        <div class="count" id="nextLowCount">計算中…</div>
+        <div class="h" id="nextLowH"></div>
+      </div>
+    </div>
+    <div class="tide-list" id="tideList" aria-label="今日滿乾潮時刻"></div>
+    <div class="warn">⚠️ <strong>潮汐為概算模型</strong>（M2／S2 簡化調和模型，僅供衝浪行程參考），<strong>實際以中央氣象署潮汐表為準</strong>，請至<a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署官網</a>查詢官方潮汐預報。切勿以本頁概算作為航行、戲水安全或潮間帶活動的唯一依據。</div>
+  </section>
+
+  <section class="card" aria-labelledby="spotsTitle">
+    <h2 id="spotsTitle">浪點浪況評分<span class="en">BEST FIRST</span></h2>
+    <div class="filters">
+      <label>地區
+        <select id="regionFilter">
+          <option value="全部">全部地區</option><option>北部</option><option>中部</option><option>南部</option><option>東部</option>
+        </select>
+      </label>
+      <label>適合程度
+        <select id="levelFilter">
+          <option value="全部">全部程度</option><option>新手</option><option>進階</option><option>高手</option>
+        </select>
+      </label>
+      <div class="summary">今日首選<br><b id="bestSpot">—</b></div>
+    </div>
+  </section>
+
+  <div id="grid" aria-live="polite"></div>
+
+  <section class="card" id="detail" aria-labelledby="dName">
+    <h2 id="dName">浪點詳情</h2>
+    <div class="chips" id="dChips"></div>
+    <div class="detail-stats">
+      <div class="stat"><div class="v" id="dScore">—</div><div class="k">浪況評分 / 100</div></div>
+      <div class="stat"><div class="v" id="dWave">—</div><div class="k">浪高（公尺）</div></div>
+      <div class="stat"><div class="v" id="dPeriod">—</div><div class="k">週期（秒）</div></div>
+      <div class="stat"><div class="v" id="dWind">—</div><div class="k">風速（m/s）· 風向</div></div>
+    </div>
+    <p class="bestwin" id="dBest"></p>
+    <p class="bestwin" id="dTide"></p>
+    <canvas id="chart" width="720" height="260" aria-label="未來 48 小時浪高與風速圖"></canvas>
+    <p class="legend">未來 48 小時：<span class="sw" style="background:#2aa5a0"></span>浪高（公尺，柱）<span class="sw" style="background:#d97706"></span>風速（m/s，線）</p>
+    <p class="breakdown" id="dBreakdown"></p>
+    <p id="dNotes"></p>
+  </section>
+
+  <section class="card scoring" aria-labelledby="scoreTitle">
+    <h2 id="scoreTitle">評分怎麼算？</h2>
+    <p>浪況評分（0–100）是本站的經驗啟發式（heuristic），不是官方預報，權重如下：</p>
+    <ul>
+      <li><b>浪高 40%</b>：0.8–1.6 公尺為甜蜜區滿分；太小沒力、超過 2.5 公尺扣分（危險且多半浪況混亂）。</li>
+      <li><b>週期 20%</b>：週期越長浪越有力、越整齊，12 秒以上滿分，5 秒以下大幅扣分。</li>
+      <li><b>風速 20%</b>：微風（≤2 m/s）最佳，風速越大浪面越碎。</li>
+      <li><b>風向 10%</b>：與該浪點最佳離岸風（offshore）方向越接近分數越高，正對岸吹（onshore）最低。</li>
+      <li><b>湧浪方向 10%</b>：與該浪點最佳進浪方向越接近分數越高。</li>
+    </ul>
+    <p>星等由分數換算（每 20 分一星）：80+ 極佳、65+ 良好、50+ 普通、35+ 欠佳、35 以下不佳。缺資料的項目會自動重新分配權重。分數只代表「浪的條件」，不代表安全——下水前請再看下方安全提醒。</p>
+  </section>
+
+  <section class="card safety" aria-labelledby="safetyTitle">
+    <h2 id="safetyTitle">⚠️ 海上活動安全</h2>
+    <ul>
+      <li><b>離岸流</b>：被帶離岸邊時切勿逆流硬游，應平行岸邊游出流區再回岸，或保持漂浮揮手求救。</li>
+      <li><b>颱風天、豪雨、長浪或海象警戒發布時勿下水</b>，也勿在岸邊觀浪、戲水。</li>
+      <li>量力而為：新手請找合格教練、穿著救生衣或使用腳繩，礁岩浪點注意水深與退潮礁石。</li>
+      <li>結伴同行並告知親友行程，遵守各海域管制與警示標誌；身體不適、飲酒後切勿下水。</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <h2>免責聲明</h2>
+    <p>本網站為非營利、教育與資訊用途的個人專案，非任何政府機關或官方單位。浪高、週期、湧浪與風速資料來源為 <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo Marine API</a> 與 Open-Meteo Forecast API（模式預報，近岸精度有限）；當 API 無法連線時，頁面會改顯示明確標示的「範例資料」，僅供介面示範、並非真實浪況。</p>
+    <p>潮汐時刻與潮高為 M2／S2 簡化調和概算模型，誤差可能達數十分鐘與數十公分，<b>實際以中央氣象署潮汐表為準</b>（<a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署官網</a>）。浪況評分僅為經驗參考，不構成安全保證；海上活動請自行評估風險、量力而為。</p>
+    <p>浪點座標為約略位置，實際下水點與管制規定請以現場標示與當地單位公告為準。</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ---------- 資料集：12 個浪點（座標為約略值） ---------- */
+var SPOTS = [
+  {id:"wushi",   name:"烏石港",       area:"宜蘭縣頭城鎮", region:"北部", lat:24.867, lon:121.842, level:"新手", bottom:"沙灘", bestSwell:80,  bestWind:260, tide:"基隆", note:"北台灣最熱門的新手浪點，沙灘底、浪型溫和，週邊衝浪店與租板齊全；假日人潮多，注意禮讓與碰撞。"},
+  {id:"honeymoon",name:"蜜月灣",      area:"宜蘭縣頭城鎮大溪", region:"北部", lat:24.940, lon:121.890, level:"進階", bottom:"沙灘", bestSwell:90,  bestWind:270, tide:"基隆", note:"烏石港以北的進階浪點，東至東南湧浪時浪型扎實；下水點與流況較複雜，不熟地形請先詢問當地浪人。"},
+  {id:"fulong",  name:"福隆",         area:"新北市貢寮區", region:"北部", lat:25.020, lon:121.940, level:"新手", bottom:"沙灘", bestSwell:60,  bestWind:240, tide:"基隆", note:"東北角沙灘浪點，東北季風湧浪進得來；夏季戲水人潮多，注意海水浴場管制範圍與開放時段。"},
+  {id:"zhunan",  name:"竹南假日之森", area:"苗栗縣竹南鎮", region:"中部", lat:24.680, lon:120.860, level:"新手", bottom:"沙灘", bestSwell:270, bestWind:90,  tide:"台中", note:"西海岸沙灘浪點，靠冬季東北季風浪與颱風外圍湧浪；潮差大，退潮時浪區外移，注意潮汐時間。"},
+  {id:"songbai", name:"松柏港",       area:"臺中市大甲區", region:"中部", lat:24.430, lon:120.620, level:"進階", bottom:"沙灘", bestSwell:270, bestWind:90,  tide:"台中", note:"中部知名浪點，港嘴地形讓浪較有力；潮差極大，漲退潮水流強，務必掌握潮汐並量力而為。"},
+  {id:"yuguang", name:"漁光島",       area:"臺南市安平區", region:"南部", lat:22.980, lon:120.160, level:"新手", bottom:"沙灘", bestSwell:240, bestWind:60,  tide:"高雄", note:"南部新手友善的沙灘浪點，西南湧浪時最有戲；注意漁船航道與當地管制，勿靠近港區。"},
+  {id:"nanwan",  name:"南灣",         area:"屏東縣恆春鎮", region:"南部", lat:21.960, lon:120.760, level:"新手", bottom:"沙灘", bestSwell:210, bestWind:0,   tide:"高雄", note:"墾丁南灣沙灘，夏季西南湧浪與颱風浪時浪況佳；戲水與水上活動人潮多，注意活動分區。"},
+  {id:"jialeshui",name:"佳樂水",      area:"屏東縣滿州鄉", region:"南部", lat:21.980, lon:120.850, level:"高手", bottom:"礁岩", bestSwell:120, bestWind:300, tide:"高雄", note:"台灣經典礁岩浪點，東南湧浪時浪型世界級；礁岩鋒利、水流強，僅適合經驗豐富的浪人，並留意園區管制。"},
+  {id:"duli",    name:"都歷",         area:"臺東縣成功鎮", region:"東部", lat:23.020, lon:121.370, level:"進階", bottom:"礁岩", bestSwell:110, bestWind:290, tide:"花蓮", note:"東海岸礁岩浪點（都歷一帶），東至東南湧浪時表現佳；退潮礁石露出，注意水深與進出水路線。"},
+  {id:"jinzun",  name:"金樽",         area:"臺東縣東河鄉", region:"東部", lat:22.955, lon:121.298, level:"高手", bottom:"礁岩", bestSwell:120, bestWind:300, tide:"花蓮", note:"國際賽事級礁岩浪點，浪型長且有力；高手限定，注意漁港船隻進出與強勁水流。"},
+  {id:"donghe",  name:"東河",         area:"臺東縣東河鄉", region:"東部", lat:22.978, lon:121.302, level:"進階", bottom:"沙灘", bestSwell:110, bestWind:290, tide:"花蓮", note:"東河河口一帶沙灘／河口浪點，東南湧浪時浪型不錯；大雨後河水混濁、水流複雜，勿冒險下水。"},
+  {id:"shanYuan",name:"杉原灣",       area:"臺東縣卑南鄉", region:"東部", lat:22.810, lon:121.190, level:"新手", bottom:"沙灘", bestSwell:120, bestWind:300, tide:"花蓮", note:"台東近郊沙灘浪點，浪型溫和適合練習；注意海水浴場開放與管制規定。"}
+];
+
+/* ---------- 潮汐概算：M2 / S2 調和模型（相位為粗略本地偏移） ---------- */
+var TIDE_STATIONS = {
+  "基隆": {mean:0, m2Amp:0.35, m2Phase:40,  s2Amp:0.12, s2Phase:70,  desc:"北部／東北角參考"},
+  "台中": {mean:0, m2Amp:1.60, m2Phase:210, s2Amp:0.55, s2Phase:240, desc:"中部西海岸參考（潮差大）"},
+  "高雄": {mean:0, m2Amp:0.25, m2Phase:320, s2Amp:0.10, s2Phase:350, desc:"南部參考"},
+  "花蓮": {mean:0, m2Amp:0.45, m2Phase:90,  s2Amp:0.15, s2Phase:120, desc:"東部參考"}
+};
+var M2_SPEED = 28.9841042; /* 度/小時，週期約 12.4206 小時 */
+var S2_SPEED = 30.0;       /* 度/小時，週期 12 小時 */
+
+function taipeiNowMs(){ return Date.now() + 8*3600*1000; } /* 台北牆上時間（以 UTC 欄位讀取） */
+function pad(n){ return (n<10?"0":"")+n; }
+function fmtWall(ms){ var d=new Date(ms); return pad(d.getUTCHours())+":"+pad(d.getUTCMinutes()); }
+function wallDateStr(ms){ var d=new Date(ms); return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()); }
+
+/* wallMs = 台北牆上時間毫秒（Date.UTC 形式）；回傳相對平均海平面概算潮高（公尺） */
+function tideHeight(station, wallMs){
+  var s = TIDE_STATIONS[station]; if(!s) return null;
+  var tH = wallMs/3600000, rad = Math.PI/180;
+  return s.mean
+    + s.m2Amp*Math.cos((M2_SPEED*tH - s.m2Phase)*rad)
+    + s.s2Amp*Math.cos((S2_SPEED*tH - s.s2Phase)*rad);
+}
+/* 掃描 [fromMs,toMs] 內的滿/乾潮極值（5 分鐘解析度） */
+function tideExtrema(station, fromMs, toMs){
+  var step = 5*60*1000, out = [], prev = tideHeight(station, fromMs-step), cur = tideHeight(station, fromMs);
+  for(var t=fromMs+step; t<=toMs+step; t+=step){
+    var next = tideHeight(station, t);
+    var midT = t-step;
+    if(midT>=fromMs && midT<=toMs){
+      if(cur>prev && cur>=next) out.push({type:"high", timeMs:midT, height:cur});
+      else if(cur<prev && cur<=next) out.push({type:"low", timeMs:midT, height:cur});
+    }
+    prev=cur; cur=next;
+  }
+  return out;
+}
+function nextTide(station, nowWallMs){
+  var ex = tideExtrema(station, nowWallMs, nowWallMs+40*3600*1000);
+  var high=null, low=null;
+  for(var i=0;i<ex.length;i++){
+    if(ex[i].timeMs<=nowWallMs) continue;
+    if(ex[i].type==="high" && !high) high=ex[i];
+    if(ex[i].type==="low" && !low) low=ex[i];
+    if(high&&low) break;
+  }
+  return {high:high, low:low, next:ex.filter(function(e){return e.timeMs>nowWallMs;})[0]||null};
+}
+function countdownText(diffMs){
+  if(diffMs==null || diffMs<0) return "—";
+  var mins = Math.round(diffMs/60000), h = Math.floor(mins/60), m = mins%60;
+  if(h<=0) return "約 "+m+" 分鐘後";
+  return "約 "+h+" 小時 "+m+" 分後";
+}
+
+/* ---------- 評分啟發式 ---------- */
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function interp(points, x){ /* points: [[x,y],...] 遞增 */
+  if(x<=points[0][0]) return points[0][1];
+  for(var i=1;i<points.length;i++){
+    if(x<=points[i][0]){
+      var x0=points[i-1][0],y0=points[i-1][1],x1=points[i][0],y1=points[i][1];
+      return y0 + (y1-y0)*(x-x0)/(x1-x0);
+    }
+  }
+  return points[points.length-1][1];
+}
+function angDiff(a,b){ var d=Math.abs((a-b)%360); return d>180?360-d:d; }
+function dirScore(dir, best){
+  if(dir==null || best==null) return null;
+  return 55 + 45*Math.cos(angDiff(dir,best)*Math.PI/180); /* 0°→100, 90°→55, 180°→10 */
+}
+function scoreParts(spot, c){
+  var parts = [];
+  if(c.wave!=null) parts.push({key:"wave", label:"浪高", weight:40,
+    score: interp([[0,0],[0.4,40],[0.8,95],[1.6,100],[2.5,70],[3.5,40],[5,20]], c.wave)});
+  if(c.period!=null) parts.push({key:"period", label:"週期", weight:20,
+    score: interp([[0,5],[4,25],[6,50],[8,75],[10,92],[12,100]], c.period)});
+  if(c.wind!=null) parts.push({key:"windSpeed", label:"風速", weight:20,
+    score: interp([[0,100],[2,100],[5,80],[8,52],[12,24],[18,5]], c.wind)});
+  var wd = dirScore(c.windDir, spot.bestWind);
+  if(wd!=null && (c.wind==null || c.wind>=1)) parts.push({key:"windDir", label:"風向", weight:10, score:wd});
+  var sd = dirScore(c.swellDir, spot.bestSwell);
+  if(sd!=null) parts.push({key:"swellDir", label:"湧浪方向", weight:10, score:sd});
+  return parts;
+}
+function scoreSpot(spot, c){
+  var parts = scoreParts(spot, c);
+  if(!parts.length) return 0;
+  var w=0, s=0;
+  parts.forEach(function(p){ w+=p.weight; s+=p.weight*p.score; });
+  return Math.round(clamp(s/w,0,100));
+}
+function starsOf(score){ return clamp(Math.round(score/20),0,5); }
+function starText(score){ var n=starsOf(score), t=""; for(var i=0;i<5;i++) t+= i<n?"★":"☆"; return t; }
+function labelOf(score){
+  if(score>=80) return "極佳"; if(score>=65) return "良好";
+  if(score>=50) return "普通"; if(score>=35) return "欠佳"; return "不佳";
+}
+function scoreClass(score){ return score>=80?"great":score>=55?"ok":score>=38?"meh":"poor"; }
+var DIR_NAMES=["北","北北東","東北","東北東","東","東南東","東南","南南東","南","南南西","西南","西南西","西","西北西","西北","北北西"];
+function dirName(deg){
+  if(deg==null || isNaN(deg)) return "—";
+  return DIR_NAMES[Math.round(((deg%360)+360)%360/22.5)%16];
+}
+
+/* ---------- 資料正規化 / 範例資料 ---------- */
+function num(v){ return (typeof v==="number" && isFinite(v)) ? v : null; }
+function currentIndex(times){
+  var now = taipeiNowMs(), d=new Date(now);
+  var key = wallDateStr(now)+"T"+pad(d.getUTCHours())+":00";
+  var idx = times.indexOf(key);
+  if(idx>=0) return idx;
+  for(var i=0;i<times.length;i++) if(times[i]>key) return Math.max(0,i-1);
+  return times.length-1;
+}
+function buildEntry(spot, marine, wind, source){
+  if(!marine || !marine.hourly || !Array.isArray(marine.hourly.time)) return null;
+  var h = marine.hourly, times = h.time;
+  if(times.length<24 || !Array.isArray(h.wave_height)) return null;
+  var windByTime = {};
+  if(wind && wind.hourly && Array.isArray(wind.hourly.time)){
+    wind.hourly.time.forEach(function(t,i){
+      windByTime[t] = {speed:num((wind.hourly.wind_speed_10m||[])[i]),
+                       dir:num((wind.hourly.wind_direction_10m||[])[i])};
+    });
+  }
+  var rows = times.map(function(t,i){
+    var w = windByTime[t] || {};
+    return {time:t,
+      wave:num(h.wave_height[i]),
+      period:num((h.wave_period||[])[i]),
+      swellH:num((h.swell_wave_height||[])[i]),
+      swellDir:num((h.swell_wave_direction||[])[i]),
+      wind:(w.speed!==undefined?w.speed:null),
+      windDir:(w.dir!==undefined?w.dir:null)};
+  });
+  if(!rows.some(function(r){ return r.wave!=null; })) return null;
+  var idx = currentIndex(times);
+  var cur = rows[idx];
+  /* 目前值若缺，往前後找最近有浪高的一小時 */
+  if(cur.wave==null){
+    for(var k=1;k<rows.length;k++){
+      if(rows[idx+k] && rows[idx+k].wave!=null){ cur=rows[idx+k]; idx=idx+k; break; }
+      if(rows[idx-k] && rows[idx-k].wave!=null){ cur=rows[idx-k]; idx=idx-k; break; }
+    }
+  }
+  var score = scoreSpot(spot, cur);
+  return {spot:spot, rows:rows, idx:idx, current:cur, score:score,
+          stars:starsOf(score), label:labelOf(score), source:source,
+          bestWindow:bestWindow(spot, rows)};
+}
+/* 今日 05–18 時最佳 2 小時窗口（以逐時評分平均） */
+function bestWindow(spot, rows){
+  var today = wallDateStr(taipeiNowMs()), best=null;
+  rows.forEach(function(r,i){
+    if(r.time.slice(0,10)!==today) return;
+    var hour = parseInt(r.time.slice(11,13),10);
+    if(hour<5 || hour>17 || r.wave==null) return;
+    var s1 = scoreSpot(spot,r), s2 = rows[i+1] ? scoreSpot(spot,rows[i+1]) : s1;
+    var avg = (s1+s2)/2;
+    if(!best || avg>best.score) best={startHour:hour, endHour:hour+2, score:Math.round(avg)};
+  });
+  return best;
+}
+/* 確定性範例資料（API 失敗時，明確標示「範例資料」） */
+function sampleFor(spot, i){
+  var base = 0.55 + ((i*37)%10)/12;         /* 0.55–1.30 m */
+  var dayMs = Math.floor(taipeiNowMs()/86400000)*86400000;
+  var times=[], wave=[], period=[], swellH=[], swellDir=[], wTimes=[], wSpeed=[], wDir=[];
+  for(var h=0;h<72;h++){
+    var t = dayMs + h*3600000, d=new Date(t);
+    var ts = wallDateStr(t)+"T"+pad(d.getUTCHours())+":00";
+    var wv = Math.max(0.15, base + 0.35*Math.sin(h/7 + i) + 0.15*Math.sin(h/3.1));
+    times.push(ts); wTimes.push(ts);
+    wave.push(Math.round(wv*100)/100);
+    period.push(Math.round((6.5 + 2.2*Math.sin(h/11+i*2) + (i%3))*10)/10);
+    swellH.push(Math.round(wv*0.8*100)/100);
+    swellDir.push(Math.round(spot.bestSwell + 35*Math.sin(h/9+i)));
+    wSpeed.push(Math.round(Math.max(0.4, 3 + 2.6*Math.sin(h/5.3+i*1.7))*10)/10);
+    wDir.push(Math.round(spot.bestWind + 70*Math.sin(h/8+i)));
+  }
+  return {
+    marine:{hourly:{time:times, wave_height:wave, wave_period:period,
+                    swell_wave_height:swellH, swell_wave_direction:swellDir}},
+    wind:{hourly:{time:wTimes, wind_speed_10m:wSpeed, wind_direction_10m:wDir}}
+  };
+}
+function sampleEntries(){
+  return SPOTS.map(function(spot,i){
+    var s = sampleFor(spot,i);
+    return buildEntry(spot, s.marine, s.wind, "sample");
+  });
+}
+/* 批次回應（陣列）或單點（物件）→ entries；個別浪點失敗以範例資料替代並標示 */
+function normalizeBatch(marineBatch, windBatch){
+  var marines = Array.isArray(marineBatch) ? marineBatch : [marineBatch];
+  var winds = Array.isArray(windBatch) ? windBatch : (windBatch ? [windBatch] : []);
+  if(marines.length!==SPOTS.length) return null;
+  var anyLive=false;
+  var entries = SPOTS.map(function(spot,i){
+    var e = buildEntry(spot, marines[i], winds[i]||null, "live");
+    if(e){ anyLive=true; return e; }
+    var s = sampleFor(spot,i);
+    return buildEntry(spot, s.marine, s.wind, "sample");
+  });
+  return anyLive ? entries : null;
+}
+
+/* ---------- 抓取（批次 + 快取） ---------- */
+var CACHE_KEY="surf-tide-cache-v1", CACHE_TTL=30*60*1000;
+var state = {entries:[], live:false, fetchedAt:null, tideStation:"基隆", selectedId:null};
+function marineUrl(spots){
+  return "https://marine-api.open-meteo.com/v1/marine?latitude="+spots.map(function(s){return s.lat;}).join(",")
+    +"&longitude="+spots.map(function(s){return s.lon;}).join(",")
+    +"&hourly=wave_height,wave_period,swell_wave_height,swell_wave_direction"
+    +"&timezone=Asia%2FTaipei&forecast_days=3";
+}
+function windUrl(spots){
+  return "https://api.open-meteo.com/v1/forecast?latitude="+spots.map(function(s){return s.lat;}).join(",")
+    +"&longitude="+spots.map(function(s){return s.lon;}).join(",")
+    +"&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms"
+    +"&timezone=Asia%2FTaipei&forecast_days=3";
+}
+function fetchJson(url){
+  if(typeof fetch!=="function") return Promise.reject(new Error("fetch unavailable"));
+  var opts={};
+  if(typeof AbortController==="function"){
+    var ctl=new AbortController(); opts.signal=ctl.signal;
+    setTimeout(function(){ try{ctl.abort();}catch(e){} }, 12000);
+  }
+  return fetch(url,opts).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  });
+}
+function readCache(){
+  try{
+    var raw=localStorage.getItem(CACHE_KEY); if(!raw) return null;
+    var c=JSON.parse(raw);
+    if(!c || Date.now()-c.ts>CACHE_TTL) return null;
+    return c;
+  }catch(e){ return null; }
+}
+function writeCache(marine,wind){
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({ts:Date.now(),marine:marine,wind:wind})); }catch(e){}
+}
+function load(force){
+  setStatus("浪況資料載入中…","");
+  if(!force){
+    var c=readCache();
+    if(c){
+      var cached=normalizeBatch(c.marine,c.wind);
+      if(cached){ applyEntries(cached,true,c.ts,"快取"); return Promise.resolve(); }
+    }
+  }
+  return Promise.all([
+    fetchJson(marineUrl(SPOTS)),
+    fetchJson(windUrl(SPOTS)).catch(function(){ return null; }) /* 風資料失敗不拖垮浪況 */
+  ]).then(function(res){
+    var entries=normalizeBatch(res[0],res[1]);
+    if(!entries) throw new Error("unexpected API shape");
+    writeCache(res[0],res[1]);
+    applyEntries(entries,true,Date.now(),"");
+  }).catch(function(){
+    applyEntries(sampleEntries(),false,null,"");
+  });
+}
+function applyEntries(entries,live,fetchedAt,note){
+  state.entries=entries.slice().sort(function(a,b){return b.score-a.score;});
+  state.live=live; state.fetchedAt=fetchedAt;
+  var liveCount=entries.filter(function(e){return e.source==="live";}).length;
+  if(live){
+    var when=fetchedAt?fmtWall(fetchedAt+8*3600*1000):"";
+    setStatus("即時浪況 · 資料來源 Open-Meteo Marine／Forecast API"+(note?"（"+note+"）":"")
+      +" · 更新時間 "+when+"（台北時間）"
+      +(liveCount<entries.length?" · 其中 "+(entries.length-liveCount)+" 個浪點為範例資料":""),"live");
+  }else{
+    setStatus("⚠️ 目前顯示範例資料（Open-Meteo API 連線失敗，浪況僅供介面示範，並非真實數據）","sample");
+  }
+  renderGrid();
+  if(state.selectedId) selectSpot(state.selectedId,true);
+}
+
+/* ---------- 畫面 ---------- */
+function $(id){ return document.getElementById(id); }
+function setStatus(text,cls){
+  $("status").textContent=text;
+  $("statusBox").className="status"+(cls?" "+cls:"");
+}
+function fmt(v,unit,digits){
+  if(v==null) return "—";
+  return v.toFixed(digits===undefined?1:digits)+(unit||"");
+}
+function chipsHtml(e){
+  var s=e.spot;
+  return '<span class="chip">'+s.region+'</span><span class="chip">'+s.level+'</span>'
+    +'<span class="chip">'+s.bottom+'</span>'
+    +(e.source==="sample"?'<span class="chip sample">範例資料</span>':"");
+}
+function filteredEntries(){
+  var region=$("regionFilter").value, level=$("levelFilter").value;
+  return state.entries.filter(function(e){
+    return (region==="全部"||e.spot.region===region)
+        && (level==="全部"||e.spot.level===level);
+  });
+}
+function renderGrid(){
+  var list=filteredEntries(), grid=$("grid");
+  $("bestSpot").textContent = state.entries.length
+    ? state.entries[0].spot.name+"（"+state.entries[0].score+" 分）" : "—";
+  if(!list.length){ grid.innerHTML='<div class="empty">沒有符合篩選條件的浪點，換個地區或程度試試。</div>'; return; }
+  grid.innerHTML=list.map(function(e){
+    var s=e.spot,c=e.current;
+    return '<button type="button" class="spot" data-id="'+s.id+'" aria-label="'+s.name+' 詳情">'
+      +'<div class="spot-top"><div><h3>'+s.name+'</h3><div class="area">'+s.area+'</div></div>'
+      +'<div class="score '+scoreClass(e.score)+'"><div class="num">'+e.score+'</div>'
+      +'<div class="stars">'+starText(e.score)+'</div><div class="label">'+e.label+'</div></div></div>'
+      +'<div class="chips">'+chipsHtml(e)+'</div>'
+      +'<div class="metrics">'
+      +'<div><div class="v">'+fmt(c.wave," m",2)+'</div><div class="k">浪高</div></div>'
+      +'<div><div class="v">'+fmt(c.period," s")+'</div><div class="k">週期</div></div>'
+      +'<div><div class="v">'+fmt(c.wind," m/s")+'</div><div class="k">風 · '+dirName(c.windDir)+'風</div></div>'
+      +'</div>'
+      +(e.bestWindow?'<div class="bestwin">今日最佳時段 <b>'+pad(e.bestWindow.startHour)+':00–'+pad(e.bestWindow.endHour)+':00</b>（約 '+e.bestWindow.score+' 分）· 湧浪來自'+dirName(c.swellDir)+'方</div>':"")
+      +'</button>';
+  }).join("");
+  Array.prototype.forEach.call(grid.querySelectorAll(".spot"),function(el){
+    el.addEventListener("click",function(){ selectSpot(el.getAttribute("data-id")); });
+  });
+}
+function selectSpot(id,keepScroll){
+  var e=null;
+  state.entries.forEach(function(x){ if(x.spot.id===id) e=x; });
+  if(!e) return;
+  state.selectedId=id;
+  var s=e.spot,c=e.current;
+  $("dName").textContent=s.name+"（"+s.area+"）";
+  $("dChips").innerHTML=chipsHtml(e)
+    +'<span class="chip">最佳湧浪 '+dirName(s.bestSwell)+'方</span>'
+    +'<span class="chip">最佳離岸風 '+dirName(s.bestWind)+'風</span>';
+  $("dScore").textContent=e.score+" "+starText(e.score);
+  $("dWave").textContent=fmt(c.wave,"",2);
+  $("dPeriod").textContent=fmt(c.period,"");
+  $("dWind").textContent=fmt(c.wind,"")+" · "+dirName(c.windDir);
+  $("dBest").innerHTML=e.bestWindow
+    ? "今日最佳下水時段（評分最高 2 小時）：<b>"+pad(e.bestWindow.startHour)+":00–"+pad(e.bestWindow.endHour)+":00</b>，約 "+e.bestWindow.score+" 分"
+    : "今日最佳時段：資料不足";
+  var nt=nextTide(s.tide,taipeiNowMs());
+  $("dTide").textContent="鄰近潮汐站（"+s.tide+"，概算）："
+    +(nt.high?"下一個滿潮 "+fmtWall(nt.high.timeMs)+"（"+countdownText(nt.high.timeMs-taipeiNowMs())+"）":"")
+    +(nt.low?" · 下一個乾潮 "+fmtWall(nt.low.timeMs)+"（"+countdownText(nt.low.timeMs-taipeiNowMs())+"）":"")
+    +"。實際以中央氣象署潮汐表為準。";
+  $("dBreakdown").textContent="評分組成："+scoreParts(s,c).map(function(p){
+    return p.label+" "+Math.round(p.score)+" 分（權重 "+p.weight+"%）";
+  }).join("、")+"。";
+  $("dNotes").textContent=s.note;
+  $("detail").className="card show";
+  drawChart(e);
+  if(!keepScroll){
+    try{ $("detail").scrollIntoView({behavior:"smooth",block:"start"}); }catch(err){}
+  }
+}
+function drawChart(e){
+  var canvas=$("chart");
+  var rows=e.rows.slice(e.idx,e.idx+48);
+  canvas.setAttribute("data-hours",String(rows.length));
+  var ctx=null;
+  try{ ctx=canvas.getContext("2d"); }catch(err){ ctx=null; }
+  if(!ctx) return; /* jsdom 等無 canvas 環境：跳過繪圖 */
+  var W=canvas.width,H=canvas.height,padL=38,padR=38,padT=14,padB=30;
+  var iw=W-padL-padR, ih=H-padT-padB;
+  var maxWave=0.5,maxWind=4;
+  rows.forEach(function(r){
+    if(r.wave!=null) maxWave=Math.max(maxWave,r.wave);
+    if(r.wind!=null) maxWind=Math.max(maxWind,r.wind);
+  });
+  maxWave*=1.15; maxWind*=1.15;
+  ctx.clearRect(0,0,W,H);
+  ctx.font="11px sans-serif"; ctx.fillStyle="#4c6a78"; ctx.strokeStyle="#d7e6eb";
+  for(var g=0;g<=4;g++){
+    var y=padT+ih*g/4;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.textAlign="right"; ctx.fillText((maxWave*(1-g/4)).toFixed(1),padL-5,y+4);
+    ctx.textAlign="left"; ctx.fillText((maxWind*(1-g/4)).toFixed(0),W-padR+5,y+4);
+  }
+  var bw=iw/Math.max(rows.length,1);
+  ctx.fillStyle="rgba(42,165,160,.75)";
+  rows.forEach(function(r,i){
+    if(r.wave==null) return;
+    var bh=ih*r.wave/maxWave;
+    ctx.fillRect(padL+i*bw+0.5,padT+ih-bh,Math.max(bw-1,1),bh);
+    if(i%6===0){ ctx.fillStyle="#4c6a78"; ctx.textAlign="center";
+      ctx.fillText(r.time.slice(11,13)+"時",padL+i*bw+bw/2,H-10);
+      ctx.fillStyle="rgba(42,165,160,.75)"; }
+  });
+  ctx.strokeStyle="#d97706"; ctx.lineWidth=2; ctx.beginPath();
+  var started=false;
+  rows.forEach(function(r,i){
+    if(r.wind==null){ started=false; return; }
+    var x=padL+i*bw+bw/2, y=padT+ih-ih*r.wind/maxWind;
+    if(!started){ ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+}
+
+/* ---------- 潮汐畫面 ---------- */
+function renderTidePills(){
+  $("tidePills").innerHTML=Object.keys(TIDE_STATIONS).map(function(name){
+    return '<button type="button" class="pill" data-station="'+name+'" aria-pressed="'
+      +(name===state.tideStation)+'">'+name+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("tidePills").querySelectorAll(".pill"),function(el){
+    el.addEventListener("click",function(){ setTideStation(el.getAttribute("data-station")); });
+  });
+}
+function setTideStation(name){
+  if(!TIDE_STATIONS[name]) return;
+  state.tideStation=name;
+  renderTidePills(); renderTide();
+}
+function renderTide(){
+  var now=taipeiNowMs(), station=state.tideStation;
+  var nt=nextTide(station,now);
+  function fill(prefix,ex){
+    $(prefix+"Time").textContent=ex?fmtWall(ex.timeMs):"--:--";
+    $(prefix+"Count").textContent=ex?countdownText(ex.timeMs-now):"—";
+    $(prefix+"H").textContent=ex?("概算潮高 "+(ex.height>=0?"+":"")+ex.height.toFixed(2)+" m（相對平均海平面）"):"";
+  }
+  fill("nextHigh",nt.high); fill("nextLow",nt.low);
+  var dayStart=Math.floor(now/86400000)*86400000;
+  var today=tideExtrema(station,dayStart,dayStart+86400000-1);
+  $("tideList").innerHTML='<span><b>'+station+'</b> 今日（'+TIDE_STATIONS[station].desc+'）</span>'
+    +today.map(function(ex){
+      return "<span>"+(ex.type==="high"?"滿潮":"乾潮")+" "+fmtWall(ex.timeMs)
+        +"（"+(ex.height>=0?"+":"")+ex.height.toFixed(2)+" m）</span>";
+    }).join("");
+}
+
+/* ---------- 初始化 ---------- */
+$("regionFilter").addEventListener("change",renderGrid);
+$("levelFilter").addEventListener("change",renderGrid);
+$("refreshBtn").addEventListener("click",function(){ load(true); });
+renderTidePills();
+renderTide();
+setInterval(renderTide,60000);
+load(false);
+
+window.__app={
+  SPOTS:SPOTS, TIDE_STATIONS:TIDE_STATIONS,
+  scoreSpot:scoreSpot, scoreParts:scoreParts, starsOf:starsOf, starText:starText,
+  labelOf:labelOf, dirName:dirName, angDiff:angDiff, dirScore:dirScore,
+  normalizeBatch:normalizeBatch, buildEntry:buildEntry, sampleFor:sampleFor,
+  sampleEntries:sampleEntries, bestWindow:bestWindow,
+  tideHeight:tideHeight, tideExtrema:tideExtrema, nextTide:nextTide,
+  countdownText:countdownText, marineUrl:marineUrl, windUrl:windUrl,
+  selectSpot:selectSpot, setTideStation:setTideStation, load:load,
+  state:function(){ return {count:state.entries.length, live:state.live,
+    tideStation:state.tideStation, selectedId:state.selectedId,
+    entries:state.entries}; }
+};
+</script>
+</body>
+</html>
